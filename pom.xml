@@ -5,9 +5,9 @@
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>br.com.desafio</groupId>
-    <artifactId>api-dummyjson</artifactId>
+    <artifactId>desafio-sicredi</artifactId>
     <version>1.0.0</version>
-    <name>Desafio Automação API - dummyjson (v2 - autenticação)</name>
+    <name>Desafio QE Sicredi - testes de API</name>
 
     <properties>
         <maven.compiler.release>17</maven.compiler.release>
@@ -15,8 +15,10 @@
 
         <!-- Versões centralizadas para facilitar atualizações -->
         <restassured.version>5.5.0</restassured.version>
-        <junit.version>5.11.3</junit.version>
         <jackson.version>2.18.1</jackson.version>
+        <junit.version>5.11.3</junit.version>
+        <!-- JUnit Platform anda junto com o Jupiter: 5.11.x usa a plataforma 1.11.x -->
+        <junit.platform.version>1.11.3</junit.platform.version>
         <allure.version>2.29.0</allure.version>
     </properties>
 
@@ -29,7 +31,15 @@
             <scope>test</scope>
         </dependency>
 
-        <!-- JUnit 5: motor de execução dos testes -->
+        <!-- Jackson: o RestAssured usa para serializar em JSON os bodies montados com Map -->
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+            <version>${jackson.version}</version>
+            <scope>test</scope>
+        </dependency>
+
+        <!-- JUnit 5: motor de execução dos testes (inclui testes parametrizados) -->
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
@@ -37,11 +47,11 @@
             <scope>test</scope>
         </dependency>
 
-        <!-- Jackson: o RestAssured precisa dele para transformar o Map do body em JSON -->
+        <!-- @Suite: permite o GateSuite, que agrupa e executa todos os testes de uma vez -->
         <dependency>
-            <groupId>com.fasterxml.jackson.core</groupId>
-            <artifactId>jackson-databind</artifactId>
-            <version>${jackson.version}</version>
+            <groupId>org.junit.platform</groupId>
+            <artifactId>junit-platform-suite</artifactId>
+            <version>${junit.platform.version}</version>
             <scope>test</scope>
         </dependency>
 
@@ -68,6 +78,12 @@
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.5.2</version>
                 <configuration>
+                    <!-- Gate: "mvn test" executa só o GateSuite, que por sua vez roda todo o pacote tests.
+                         Sem isso o surefire rodaria cada classe E o gate (testes duplicados).
+                         Uma classe isolada continua rodando com: mvn test -Dtest=AuthTest -->
+                    <includes>
+                        <include>**/GateSuite.java</include>
+                    </includes>
                     <!-- Pasta onde o Allure grava os resultados brutos da execução -->
                     <systemPropertyVariables>
                         <allure.results.directory>${project.build.directory}/allure-results</allure.results.directory>
@@ -75,7 +91,7 @@
                 </configuration>
             </plugin>
 
-            <!-- Relatório: mvn io.qameta.allure:allure-maven:2.15.0:serve -->
+            <!-- Relatório: mvn io.qameta.allure:allure-maven:2.15.0:serve (o prefixo "allure:" não resolve nesta versão) -->
             <plugin>
                 <groupId>io.qameta.allure</groupId>
                 <artifactId>allure-maven</artifactId>

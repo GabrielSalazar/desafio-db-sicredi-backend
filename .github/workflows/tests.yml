@@ -1,0 +1,47 @@
+# Gate de CI: roda todos os testes de API (GateSuite) a cada push/PR e falha se algum teste falhar.
+# Para bloquear o merge de fato: Settings > Branches > regra da main > "Require status checks"
+# e marcar o check "Gate - todos os testes de API".
+name: Testes de API
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch: # permite disparar manualmente pela aba Actions
+
+jobs:
+  gate:
+    name: Gate - todos os testes de API
+    runs-on: ubuntu-latest
+    timeout-minutes: 15 # evita job preso se a API externa (dummyjson) não responder
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven # reaproveita as dependências do Maven entre execuções
+
+      # mvn test executa só o GateSuite (ver surefire no pom), que roda todo o pacote tests.
+      # Se algum teste falhar, o Maven sai com erro e o job fica vermelho: esse é o gate.
+      - name: Executar o gate (mvn test)
+        run: mvn -B test
+
+      # if: always() -> gera o relatório também quando há falha, que é quando ele mais importa
+      - name: Gerar relatório Allure
+        if: always()
+        run: mvn -B io.qameta.allure:allure-maven:2.15.0:report
+
+      - name: Publicar relatórios
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: relatorios-testes
+          path: |
+            target/site/allure-maven-plugin
+            target/surefire-reports
+          retention-days: 14
